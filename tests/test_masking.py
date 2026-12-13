@@ -19,7 +19,9 @@ from odc.algo._masking import (
     binary_erosion,
     binary_opening,
     enum_to_bool,
+    erase_bad,
     fmask_to_bool,
+    from_float,
     gap_fill,
     mask_cleanup,
     mask_cleanup_np,
@@ -588,3 +590,28 @@ def test_masking_with_multi_index():
     result = binary_erosion(mask)
     assert result.dtype == bool
     assert not result.any()
+
+
+def test_erase_bad_and_from_float_dataset():
+    b1 = xr.DataArray(np.array([[1, 2], [3, 4]], dtype="int16"), dims=("y", "x"))
+    b2 = xr.DataArray(np.array([[5, 6], [7, 8]], dtype="int16"), dims=("y", "x"))
+    ds = xr.Dataset({"b1": b1, "b2": b2})
+    bad = xr.DataArray(np.array([[True, False], [False, True]]), dims=("y", "x"))
+
+    erased = erase_bad(ds, bad, nodata=-999)
+    np.testing.assert_array_equal(erased["b1"].values, [[-999, 2], [3, -999]])
+    np.testing.assert_array_equal(erased["b2"].values, [[-999, 6], [7, -999]])
+
+    ds_f = xr.Dataset(
+        {
+            "b1": xr.DataArray(
+                np.array([[1.0, np.nan], [3.0, 4.0]], dtype="float32"), dims=("y", "x")
+            ),
+            "b2": xr.DataArray(
+                np.array([[np.nan, 2.0], [5.0, 6.0]], dtype="float32"), dims=("y", "x")
+            ),
+        }
+    )
+    out = from_float(ds_f, "float32", nodata=-1, scale=10, offset=0)
+    np.testing.assert_array_equal(out["b1"].values, [[10.0, -1.0], [30.0, 40.0]])
+    np.testing.assert_array_equal(out["b2"].values, [[-1.0, 20.0], [50.0, 60.0]])

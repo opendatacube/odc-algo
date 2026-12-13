@@ -299,15 +299,7 @@ def _da_from_mem(
         slices = _roi(idx)
         out_shape = tuple((slc.stop - slc.start) for slc in slices)
         d = dask.delayed(_chunk_extractor)(token, slices)
-        d = da.from_delayed(d, shape=out_shape, dtype=dtype)
-
-        indices = tuple(slc.start for slc in slices)
-        arr_idx = []
-        for ax, start in enumerate(indices):
-            chunk_size = out_shape[ax]
-            _idx = start // chunk_size
-            arr_idx.append(_idx)
-        arr[tuple(arr_idx)] = d
+        arr[idx] = da.from_delayed(d, shape=out_shape, dtype=dtype)
 
     darr = da.block(arr.tolist())
 
@@ -438,7 +430,7 @@ def yxbt_sink(
         tuple(dv.data for dv in ds.data_vars.values()), chunks, dtype=dtype, name=name
     )
     attrs = dict(b0.attrs)
-    dims = b0.dims[1:] + ("band", b0.dims[0])
+    dims = (*b0.dims[1:], "band", b0.dims[0])
 
     coords: dict[Hashable, Any] = dict(ds.coords.items())
     coords["band"] = list(ds.data_vars)
@@ -465,5 +457,5 @@ def yxt_sink(
        Dask backed :class:`xr.DataArray` with requested chunks and ``Y,X,T`` axis order
     """
     data = da_yxt_sink(band.data, chunks=chunks, name=name)
-    dims = band.dims[1:] + (band.dims[0],)
+    dims = (*band.dims[1:], band.dims[0])
     return xr.DataArray(data=data, dims=dims, coords=band.coords, attrs=band.attrs)

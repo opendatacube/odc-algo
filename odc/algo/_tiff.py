@@ -29,7 +29,6 @@ from ._warp import _shrink2
 if TYPE_CHECKING:
     from ._types import NodataType, NumpyIndex
 
-# pylint: disable=import-outside-toplevel,invalid-name
 _UNSET = ":unset:-427d8b3f1944"
 
 
@@ -503,7 +502,7 @@ def save_cog(
     yx_chunks = chunks[axis : axis + 2]
 
     if yx_chunks != (2048, 2048):
-        data = data.rechunk(chunks[:axis] + (2048, 2048) + chunks[axis + 2 :])
+        data = data.rechunk((*chunks[:axis], 2048, 2048, *chunks[axis + 2 :]))
 
     s3_url: str | None = None
     extract = False
@@ -517,7 +516,8 @@ def save_cog(
 
             if _creds is None:
                 warnings.warn(
-                    "Found no credentials locally assuming workers can credentialize"
+                    "Found no credentials locally assuming workers can credentialize",
+                    stacklevel=2,
                 )
             else:
                 creds = _creds.get_frozen_credentials()

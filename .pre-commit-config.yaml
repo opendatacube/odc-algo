@@ -1,6 +1,3 @@
-ci:
-  skip: [pylint]
-
 repos:
     - repo: https://github.com/adrienverge/yamllint.git
       rev: v1.38.0
@@ -20,11 +17,6 @@ repos:
           exclude: ^tests/drivers/fail_drivers
         - id: check-added-large-files
         - id: check-merge-conflict
-    # -   repo: https://github.com/pylint-dev/pylint
-    #     rev: v3.3.7  # Use the sha / tag you want to point at
-    #     hooks:
-    #     -   id: pylint
-    #         language_version: '3.12'  # Reqd of 2025-01-15
     - repo: https://github.com/astral-sh/ruff-pre-commit
       rev: v0.17.6
       hooks:
@@ -52,17 +44,3 @@ repos:
             - license-template.txt
             - --use-current-year
             - --no-extra-eol
-
-    - repo: local
-      hooks:
-      - id: pylint
-        name: pylint
-        entry: pylint
-        language: system
-        types: [python]
-        args:
-          [
-            "-rn", # Only display messages
-            "-sn", # Don't display the score
-            "--rcfile=pylintrc", # Link to your config file
-          ]

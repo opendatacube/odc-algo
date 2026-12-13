@@ -21,38 +21,35 @@
 
 ## Installation
 
-```
+```bash
 pip install odc-algo
 ```
 
-## Usage
+Optional extras:
+
+- `geomad` (required for `xr_geomedian`, `int_geomedian`, `int_geomedian_np`, `geomedian_with_mads`, and `xr_weighted_geomedian`):
+  ```bash
+  pip install "odc-algo[geomad]"
+  ```
+- `s3` (required for writing COGs directly to S3 via `save_cog` / `COGSink.dump_to_s3`):
+  ```bash
+  pip install "odc-algo[s3]"
+  ```
 
 ## Building
 
-1. Install the Python build tool. `python -m pip install build`
-2. Build this package. `python -m build`
-
+1. Install the Python build tool: `python -m pip install build`
+2. Build this package: `python -m build`
 
 ## Development
 
-1. Follow build instructions
-2. Install as dev `pip install -e .[dev]`
+```bash
+uv sync
+uv run pytest
+```
 
-Alternatively, install with the whl file.
+To also run geomedian tests (on platforms with `geomad` wheels or build tooling):
 
-
-# Tasks
-
-- [ ] Decide whether to use [pixi], or uv. I think pixi, it handles Rust stuff.
-- [ ] Document the Geomedian API we're trying to expose. See [odc-stats]
-- [ ] Document the Percentile API we're exposing.
-- [ ] Regresssion Tests instead of installing old dependencies.
-- [ ] Update GitHub Actions to build and test Rust backend
-- [ ] Update GitHub Actions to build and test against multiple Python versions
-- [ ] Consider what type of binary wheels to build. [abi3/multi-python version compatible is tempting]
-- [ ] Update Rust dependencies.
-- [ ] De-duplicate with [odc-geo]. It includes COG and Warp functionality that's better maintained, but may not be identical...
-- [ ] Consider vendoring the skimage morphology functions we're using, instead of depending on the whole thing.
-
-[odc-geo]: https://github.com/opendatacube/odc-geo
-[pixi]: https://pixi.sh/latest/
+```bash
+uv run --extra geomad pytest
+```

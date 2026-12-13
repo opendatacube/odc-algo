@@ -75,7 +75,7 @@ def chunked_persist_ds(xx: xr.Dataset, client, verbose: bool = False) -> xr.Data
     names = list(xx.data_vars)
     data = [xx[n].data for n in names]
     delayed = [d.to_delayed().ravel() for d in data]
-    delayed = list(zip(*delayed))
+    delayed = list(zip(*delayed, strict=True))
 
     persisted = []
     for chunk in delayed:
@@ -90,7 +90,7 @@ def chunked_persist_ds(xx: xr.Dataset, client, verbose: bool = False) -> xr.Data
 
     # reconstruct xr.Dataset from persisted chunks
     _vars = {}
-    for n, d in zip(names, data):
+    for n, d in zip(names, data, strict=True):
         dv = xx[n]
         _vars[n] = xr.DataArray(data=d, dims=dv.dims, coords=dv.coords, name=n)
 
@@ -131,7 +131,7 @@ def unpack_chunksize(chunk: int, N: int) -> tuple[int, ...]:
     if last_chunk == 0:
         return tuple(chunk for _ in range(nb))
 
-    return tuple(chunk for _ in range(nb)) + (last_chunk,)
+    return (*(chunk for _ in range(nb)), last_chunk)
 
 
 def unpack_chunks(
@@ -141,7 +141,7 @@ def unpack_chunks(
     Expand chunks
     """
     assert len(chunks) == len(shape)
-    return tuple(unpack_chunksize(ch, n) for ch, n in zip(chunks, shape))
+    return tuple(unpack_chunksize(ch, n) for ch, n in zip(chunks, shape, strict=True))
 
 
 def _roi_from_chunks(chunks: tuple[int, ...]) -> Iterator[slice]:
@@ -281,7 +281,7 @@ def _stack_2d_np(shape_in_blocks, *blocks, out=None, axis=0):
 
     chunk_y = [b.shape[axis + 0] for b in blocks[0 : h * w : w]]
     chunk_x = [b.shape[axis + 1] for b in blocks[:w]]
-    offset = [np.cumsum(x) for x in ([0] + chunk_y, [0] + chunk_x)]
+    offset = [np.cumsum(x) for x in ([0, *chunk_y], [0, *chunk_x])]
     ny, nx = [x[-1] for x in offset]
 
     if out is None:
@@ -289,9 +289,9 @@ def _stack_2d_np(shape_in_blocks, *blocks, out=None, axis=0):
     else:
         pass  # TODO: verify out shape is ok
 
-    for block, idx in zip(blocks, np.ndindex(shape_in_blocks)):
+    for block, idx in zip(blocks, np.ndindex(shape_in_blocks), strict=True):
         ny, nx = block.shape[axis : axis + 2]
-        _y, _x = (offset[i][j] for i, j in zip([0, 1], idx))
+        _y, _x = (offset[i][j] for i, j in zip([0, 1], idx, strict=True))
 
         idx = (*idx1, slice(_y, _y + ny), slice(_x, _x + nx), *idx2)
 
@@ -401,7 +401,7 @@ def compute_chunk_range(
     broi = []
     crop = []
 
-    for span, _chunks in zip(roi, chunks):
+    for span, _chunks in zip(roi, chunks, strict=True):
         bspan, pspan = _compute_chunk_range(span, _chunks)
         broi.append(bspan)
         crop.append(pspan)
@@ -546,7 +546,7 @@ def reshape_yxbt(
     deps = [dv.data for dv in xx.data_vars.values()]
     shape = (ny, nx, nb, nt)
     dtype = b0.dtype
-    dims = b0.dims[1:] + ("band", b0.dims[0])
+    dims = (*b0.dims[1:], "band", b0.dims[0])
 
     maxy, maxx = yx_chunks
     ychunks, xchunks = b0.data.chunks[1:3]

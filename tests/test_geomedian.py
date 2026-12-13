@@ -2,14 +2,22 @@
 #
 # Copyright (c) 2015-2026 ODC Contributors
 # SPDX-License-Identifier: Apache-2.0
+import importlib.util
+import sys
+
 import dask
 import dask.array as da
 import numpy as np
+import pytest
 from xarray import DataArray, Dataset
 
-from odc.algo import geomedian_with_mads, wait_for_future, xr_geomedian
+from odc.algo import geomedian_with_mads, int_geomedian, wait_for_future, xr_geomedian
+from odc.algo._geomedian import xr_weighted_geomedian
+
+HAS_GEOMAD = importlib.util.find_spec("geomad") is not None
 
 
+@pytest.mark.skipif(not HAS_GEOMAD, reason="geomad is not installed")
 def test_geomedian_yxbt():
     NT, NY, NX = 3, 1000, 2000
     NB = 5
@@ -49,6 +57,7 @@ def test_geomedian_yxbt():
     assert "spatial_ref" in computed_result.coords
 
 
+@pytest.mark.skipif(not HAS_GEOMAD, reason="geomad is not installed")
 def test_geomedian_dataset():
     NT, NY, NX = 3, 1000, 2000
 
@@ -121,11 +130,8 @@ def test_geomedian_dataset():
     assert "spatial_ref" in computed_result.coords
 
 
-# @pytest.mark.skip
+@pytest.mark.skipif(not HAS_GEOMAD, reason="geomad is not installed")
 def test_geomedian_mem():
-    client = dask.distributed.Client(
-        n_workers=1, threads_per_worker=1, memory_limit=9663676416, processes=False
-    )
     # Sleep long enough to start dask console
     # time.sleep(8)
     # NT, NY, NX = 7, 3200, 3200
@@ -209,16 +215,23 @@ def test_geomedian_mem():
     )
     result = geomedian_with_mads(
         src,
-        max_iters=1000,
+        maxiters=1000,
         num_threads=1,
         out_chunks=(-1, -1, -1),
         work_chunks=work_chunks,
     )
     assert dask.is_dask_collection(result)
-    running_result = client.compute(result)
-    for _ in wait_for_future(running_result, 100):
-        pass
-    complete_result = running_result.result()
+    with dask.distributed.Client(
+        n_workers=1,
+        threads_per_worker=1,
+        memory_limit=9663676416,
+        processes=False,
+        dashboard_address=None,
+    ) as client:
+        running_result = client.compute(result)
+        for _ in wait_for_future(running_result, 100):
+            pass
+        complete_result = running_result.result()
     assert not dask.is_dask_collection(complete_result)
     assert "band" not in complete_result.data_vars
     assert "b1" in complete_result.data_vars
@@ -227,11 +240,8 @@ def test_geomedian_mem():
     assert "x" in complete_result.dims
 
 
-# @pytest.mark.skip
+@pytest.mark.skipif(not HAS_GEOMAD, reason="geomad is not installed")
 def test_geomedian_nomads():
-    client = dask.distributed.Client(
-        n_workers=1, threads_per_worker=1, memory_limit=9663676416, processes=False
-    )
     # Sleep long enough to start dask console
     # time.sleep(8)
     # NT, NY, NX = 7, 3200, 3200
@@ -321,13 +331,42 @@ def test_geomedian_nomads():
         work_chunks=work_chunks,
     )
     assert dask.is_dask_collection(result)
-    running_result = client.compute(result)
-    for _ in wait_for_future(running_result, 100):
-        pass
-    complete_result = running_result.result()
+    with dask.distributed.Client(
+        n_workers=1,
+        threads_per_worker=1,
+        memory_limit=9663676416,
+        processes=False,
+        dashboard_address=None,
+    ) as client:
+        running_result = client.compute(result)
+        for _ in wait_for_future(running_result, 100):
+            pass
+        complete_result = running_result.result()
     assert not dask.is_dask_collection(complete_result)
     assert "band" not in complete_result.data_vars
     assert "b1" in complete_result.data_vars
     assert "bcmad" not in complete_result.data_vars
     assert "band" not in complete_result.dims
     assert "x" in complete_result.dims
+
+
+def test_geomedian_missing_geomad_error(monkeypatch):
+    monkeypatch.setitem(sys.modules, "geomad", None)
+
+    np_yxbt = np.ones((2, 2, 1, 2), dtype=np.float32)
+    with pytest.raises(ImportError, match=r"odc-algo\[geomad\]"):
+        xr_geomedian(np_yxbt)
+
+    da_tyx = DataArray(
+        da.from_array(np.ones((2, 2, 2), dtype=np.uint16), chunks=(2, 2, 2)),
+        dims=["time", "y", "x"],
+    )
+    ds = Dataset({"b1": da_tyx})
+    with pytest.raises(ImportError, match=r"odc-algo\[geomad\]"):
+        int_geomedian(ds)
+
+    with pytest.raises(ImportError, match=r"odc-algo\[geomad\]"):
+        geomedian_with_mads(ds)
+
+    with pytest.raises(ImportError, match=r"odc-algo\[geomad\]"):
+        xr_weighted_geomedian(ds)

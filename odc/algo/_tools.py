@@ -29,5 +29,6 @@ def roi_shape(roi: ROI, shape: int | tuple[int, ...] | None = None) -> tuple[int
         return tuple(s.stop - (s.start or 0) for s in roi)
 
     return tuple(
-        _out - _in for _in, _out in (slice_in_out(s, n) for s, n in zip(roi, shape))
+        _out - _in
+        for _in, _out in (slice_in_out(s, n) for s, n in zip(roi, shape, strict=False))
     )

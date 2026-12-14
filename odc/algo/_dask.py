@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 from bisect import bisect_left, bisect_right
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from random import randint
 from typing import TYPE_CHECKING, Any, cast
 
@@ -609,7 +609,7 @@ def wait_for_future(
     :param t0: From what point to start counting (defaults to right now)
     """
     if t0 is None:
-        t0 = datetime.now(timezone.utc)
+        t0 = datetime.now(UTC)
 
     while not future.done():
         try:
@@ -617,6 +617,6 @@ def wait_for_future(
             return
         except dask.distributed.TimeoutError:
             pass
-        t_now = datetime.now(timezone.utc)
+        t_now = datetime.now(UTC)
 
         yield (t_now - t0).total_seconds(), t_now

@@ -8,7 +8,7 @@ description = "Miscellaneous Algorithmic helper methods"
 authors = [{name = "Open Data Cube"}]
 maintainers = [{name = "Open Data Cube"}]
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "affine",
     "dask>=2025.10.0",
@@ -76,7 +76,7 @@ extend-ignore-names = [
 max-line-length = 120
 
 [tool.mypy]
-python_version = '3.10'
+python_version = '3.11'
 allow_redefinition = true
 enable_error_code = ['explicit-override']
 ignore_missing_imports = true

@@ -576,3 +576,57 @@ def test_xr_weighted_geomedian():
         xr_weighted_geomedian(ds, reshape_strategy="invalid")
     with pytest.raises(ValueError, match="not found"):
         xr_weighted_geomedian(ds, band1="missing_band")
+
+
+@pytest.mark.skipif(not HAS_GEOMAD, reason="geomad is not installed")
+@pytest.mark.parametrize(
+    ("dtype", "nodata", "scale", "offset"),
+    [
+        ("uint16", 0, 0.0001, 0.0),  # scale != 1, offset == 0
+        ("uint16", 0, 1.0, -1000.0),  # scale == 1, offset != 0
+        ("uint16", 0, 1.0, 0.0),  # unscaled int with nodata
+        ("uint16", None, 0.0001, 0.0),  # scale != 1, nodata=None
+        ("float32", -9999.0, 1.0, 0.0),  # float with non-NaN nodata sentinel
+        ("float32", np.nan, 1.0, 0.0),  # float with NaN nodata (fast path)
+    ],
+)
+def test_geomedian_with_mads_scale_and_nodata(dtype, nodata, scale, offset):
+    arr = np.full((5, 2, 1), 2000 if nodata is None else nodata, dtype=dtype)
+    if nodata is None:
+        arr[:, 0, 0] = [1000, 1000, 2000, 3000, 3000]
+    else:
+        arr[:, 0, 0] = [nodata, nodata, 1000, 2000, 3000]
+
+    coords = {"time": np.arange(5), "y": [0, 1], "x": [0]}
+    attrs = {} if nodata is None else {"nodata": nodata}
+    ds = Dataset(
+        {
+            b: DataArray(
+                da.from_array(arr.copy(), chunks=(5, 2, 1)),
+                dims=("time", "y", "x"),
+                coords=coords,
+                attrs=attrs,
+            )
+            for b in ("red", "green", "blue")
+        },
+        attrs=attrs,
+    )
+
+    res = geomedian_with_mads(
+        ds, scale=scale, offset=offset, compute_mads=True, compute_count=True
+    ).compute()
+
+    expected_count = 5 if nodata is None else 3
+    assert int(res["count"].isel(y=0, x=0)) == expected_count
+    np.testing.assert_allclose(res["red"].isel(y=0, x=0).values, 2000, atol=2)
+    np.testing.assert_allclose(
+        res["emad"].isel(y=0, x=0).values, np.sqrt(3) * 1000.0, rtol=1e-3
+    )
+
+    if nodata is not None:
+        assert int(res["count"].isel(y=1, x=0)) == 0
+        all_nodata_val = res["red"].isel(y=1, x=0).values
+        if np.isnan(nodata):
+            assert np.isnan(all_nodata_val)
+        else:
+            assert all_nodata_val == nodata

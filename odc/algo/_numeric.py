@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import numpy as np
+from odc.geo.math import align_up
+from odc.geo.roi import scaled_down_shape
 
 if TYPE_CHECKING:
     from ._types import NumpyIndex, NumpyIndex1
@@ -21,7 +23,7 @@ def half_up(n: int) -> int:
     even -> n//2
     odd  -> n//2 + 1
     """
-    return (n + 1) // 2
+    return int(align_up(n, 2)) // 2
 
 
 def np_slice_to_idx(idx: NumpyIndex1, n: int) -> tuple[int, ...]:
@@ -38,14 +40,14 @@ def roundup2(x: int) -> int:
     """
     @returns smallest integer Y that satisfies: (Y%2 == 0) and (Y >= x)
     """
-    return (x + 1) & (~0x1)
+    return int(align_up(x, 2))
 
 
 def roundup16(x: int) -> int:
     """
     @returns smallest integer Y that satisfies: (Y%16 == 0) and (Y >= x)
     """
-    return (x + 15) & (~0xF)
+    return int(align_up(x, 16))
 
 
 def roi_shrink2(idx: NumpyIndex, axis: int = 0) -> NumpyIndex:
@@ -82,8 +84,11 @@ def shape_shrink2(shape: tuple[int, ...], axis: int = 0) -> tuple[int, ...]:
     :param shape: Input image shape, default order is (Y, X, [Band])
     :param axis: Index of the Y axis, assumed to be 0 if not supplied. For example for (B, Y, X) supply axis=1.
     """
-    n1, n2 = map(half_up, shape[axis : axis + 2])
-    return (*shape[:axis], n1, n2, *shape[axis + 2 :])
+    return (
+        *shape[:axis],
+        *scaled_down_shape(shape[axis : axis + 2], 2),
+        *shape[axis + 2 :],
+    )
 
 
 def work_dtype(dtype: np.dtype) -> np.dtype:

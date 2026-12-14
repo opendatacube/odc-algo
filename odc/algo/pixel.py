@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import TYPE_CHECKING
 
 import rasterio
@@ -57,6 +58,12 @@ def make_pixel_extractor(
                           but correct value is available out of band.
 
     """
+    warnings.warn(
+        "odc.algo.pixel is deprecated and will be removed in a future release; "
+        "use rasterio.sample or odc-loader/odc-stac instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     default_band = band
 
     if dst_nodata is NOTSET:
@@ -166,6 +173,12 @@ def read_pixels(
       xy     (X: float, Y: float)     -- in Projected coordinates of the native CRS of the image
       lonlat (lon: float, lat: float) -- in EPSG:4326
     """
+    warnings.warn(
+        "odc.algo.pixel is deprecated and will be removed in a future release; "
+        "use rasterio.sample or odc-loader/odc-stac instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     mode, coord = _mode_value(pixel=pixel, xy=xy, lonlat=lonlat)
     if mode is None:
         raise ValueError("Have to supply one of: pixel, xy, or lonlat.")

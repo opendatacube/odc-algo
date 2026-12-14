@@ -2,20 +2,34 @@
 #
 # Copyright (c) 2015-2026 ODC Contributors
 # SPDX-License-Identifier: Apache-2.0
+import dask
 import dask.array as da
 import numpy as np
 import pytest
 import toolz
+import xarray as xr
 from dask import delayed
 from dask.distributed import Client
 
+from odc.algo import dask_compute_stream, pool_broadcast, seq_to_bags
 from odc.algo._dask import (
+    _get_all_chunks,
     _rechunk_2x2,
     _stack_2d_np,
+    chunked_persist,
+    chunked_persist_da,
+    chunked_persist_ds,
     compute_chunk_range,
     crop_2d_dense,
+    empty_maker,
+    flatten_kv,
+    is_single_chunk_xy,
+    list_reshape,
+    reshape_yxbt,
+    unflatten_kv,
     unpack_chunksize,
     wait_for_future,
+    with_deps,
 )
 
 
@@ -193,3 +207,112 @@ def test_crop_2d_dense(yx_roi):
     assert yy.chunksize[-1] == xx.chunksize[-1]
 
     assert (xx[_roi].compute() == yy.compute()).all()
+
+
+def test_dask_small_helpers():
+    assert list_reshape(list(range(6)), (2, 3)) == [[0, 1, 2], [3, 4, 5]]
+
+    kv = flatten_kv({"a": 1, "b": 2})
+    assert kv == ["a", 1, "b", 2]
+    assert unflatten_kv(kv) == {"a": 1, "b": 2}
+
+    single = da.zeros((4, 4), chunks=(4, 4))
+    multi = da.zeros((4, 4), chunks=(2, 2))
+    assert is_single_chunk_xy(single)
+    assert not is_single_chunk_xy(multi)
+
+    assert len(_get_all_chunks(multi, flat=True)) == 4
+    nested = _get_all_chunks(multi, flat=False)
+    assert len(nested) == 2
+    assert len(nested[0]) == 2
+
+    dsk = {}
+    mk_empty = empty_maker(-1, "int16", dsk, name="fill")
+    k1 = mk_empty((2, 3))
+    k2 = mk_empty((2, 3))
+    assert k1 == k2
+    arr = dask.get(dsk, k1)
+    assert arr.shape == (2, 3)
+    assert (arr == -1).all()
+
+    dep = delayed(lambda: 99)()
+    res = with_deps("ok", dep)
+    assert res.compute() == "ok"
+
+
+def test_reshape_yxbt():
+    nt, ny, nx = 3, 6, 8
+    coords = {
+        "time": np.arange(nt),
+        "y": np.arange(ny),
+        "x": np.arange(nx),
+    }
+    b1 = xr.DataArray(
+        da.from_array(np.arange(nt * ny * nx).reshape(nt, ny, nx), chunks=(1, 4, 4)),
+        dims=("time", "y", "x"),
+        coords=coords,
+        attrs={"nodata": 0},
+    )
+    b2 = b1 + 100
+    ds = xr.Dataset({"b1": b1, "b2": b2})
+
+    yxbt = reshape_yxbt(ds)
+    assert yxbt.dims == ("y", "x", "band", "time")
+    assert yxbt.shape == (ny, nx, 2, nt)
+    assert yxbt.data.numblocks[2:] == (1, 1)
+    computed = yxbt.compute()
+    np.testing.assert_array_equal(
+        computed.isel(band=0).values, b1.values.transpose(1, 2, 0)
+    )
+    np.testing.assert_array_equal(
+        computed.isel(band=1).values, b2.values.transpose(1, 2, 0)
+    )
+
+    yxbt_sub = reshape_yxbt(ds, yx_chunks=(2, 3))
+    assert yxbt_sub.chunks[:2] == ((2, 2, 2), (3, 1, 3, 1))
+    np.testing.assert_array_equal(yxbt_sub.compute().values, computed.values)
+
+    yxbt_int = reshape_yxbt(ds, yx_chunks=2)
+    assert yxbt_int.chunks[:2] == ((2, 2, 2), (2, 2, 2, 2))
+
+    with pytest.raises(ValueError, match="Dask inputs"):
+        reshape_yxbt(ds.compute())
+
+    bad_ds = xr.Dataset({"b1": b1.chunk({"time": 2})})
+    with pytest.raises(ValueError, match="chunk=1"):
+        reshape_yxbt(bad_ds)
+
+
+def test_chunked_persist_and_distributed_helpers():
+    with Client(
+        processes=False, n_workers=1, threads_per_worker=2, dashboard_address=None
+    ) as client:
+        xx = da.from_array(np.arange(16, dtype="int32").reshape(4, 4), chunks=(2, 2))
+        persisted = chunked_persist(xx, n_concurrent=2, client=client)
+        np.testing.assert_array_equal(persisted.compute(), xx.compute())
+
+        da_x = xr.DataArray(
+            xx, dims=("y", "x"), coords={"y": [0, 1, 2, 3], "x": [0, 1, 2, 3]}
+        )
+        persisted_da = chunked_persist_da(da_x, n_concurrent=2, client=client)
+        np.testing.assert_array_equal(persisted_da.compute().values, da_x.values)
+
+        ds = xr.Dataset({"a": da_x, "b": da_x + 1})
+        persisted_ds = chunked_persist_ds(ds, client=client)
+        np.testing.assert_array_equal(persisted_ds["a"].compute().values, da_x.values)
+        np.testing.assert_array_equal(
+            persisted_ds["b"].compute().values, da_x.values + 1
+        )
+
+        bags = list(seq_to_bags(range(5), 2))
+        assert [b.compute() for b in bags] == [[0, 1], [2, 3], [4]]
+
+        streamed = list(
+            dask_compute_stream(
+                client, lambda v: v * 2, range(7), lump=2, max_in_flight=4
+            )
+        )
+        assert streamed == [0, 2, 4, 6, 8, 10, 12]
+
+        bcast = pool_broadcast(client, lambda v, scale=1: v * scale, 3, scale=4)
+        assert bcast == [12, 12]

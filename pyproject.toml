@@ -30,11 +30,12 @@ Source = "https://github.com/opendatacube/odc-algo/"
 
 [project.optional-dependencies]
 geomad = ["geomad"]
+rust = ["datacube-compute>=0.2.0"]
 s3 = [
     "boto3",
     "odc-cloud",
 ]
-all = ["odc-algo[geomad,s3]"]
+all = ["odc-algo[geomad,rust,s3]"]
 
 [tool.setuptools_scm]
 

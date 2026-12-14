@@ -23,6 +23,10 @@ from ._geomedian import (
     reshape_for_geomedian,
     xr_geomedian,
 )
+from ._geomedian_rust import (
+    rust_geomedian,
+    rust_geomedian_with_mads,
+)
 from ._masking import (
     binary_closing,
     binary_dilation,
@@ -95,6 +99,8 @@ __all__ = (
     "randomize",
     "reshape_for_geomedian",
     "reshape_yxbt",
+    "rust_geomedian",
+    "rust_geomedian_with_mads",
     "safe_div",
     "save_cog",
     "seq_to_bags",

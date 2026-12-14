@@ -224,11 +224,10 @@ def yxbt_sink_to_mem(bands: tuple[da.Array, ...], client: Client) -> np.ndarray:
     nt, ny, nx = b.shape
     nb = len(bands)
     token = Cache.new((ny, nx, nb, nt), dtype)
-    sinks = [dask.delayed(_YXBTSink)(token, idx) for idx in range(nb)]
+    sinks = [dask.delayed(_YXBTSink)(str(token), idx) for idx in range(nb)]
     try:
         fut = da.store(bands, sinks, lock=False, compute=False)
-        fut = client.compute(fut)
-        fut.result()
+        client.gather(client.compute(fut))
         return Cache.get(token)
     finally:
         token.release()

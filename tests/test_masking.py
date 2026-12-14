@@ -10,21 +10,35 @@ import pytest
 import xarray as xr
 
 from odc.algo._masking import (
+    _and_fuser,
     _enum_to_mask_numexpr,
     _fuse_mean_np,
     _gap_fill_np,
     _get_enum_values,
+    _max_fuser,
+    _min_fuser,
+    _nodata_fuser,
+    _or_fuser,
     binary_closing,
     binary_dilation,
     binary_erosion,
     binary_opening,
+    choose_first_valid,
     enum_to_bool,
     erase_bad,
+    erase_bad_np,
     fmask_to_bool,
     from_float,
+    from_float_np,
     gap_fill,
+    keep_good_np,
+    keep_good_only,
     mask_cleanup,
     mask_cleanup_np,
+    to_f32,
+    to_f32_np,
+    to_float,
+    to_float_np,
 )
 
 
@@ -615,3 +629,152 @@ def test_erase_bad_and_from_float_dataset():
     out = from_float(ds_f, "float32", nodata=-1, scale=10, offset=0)
     np.testing.assert_array_equal(out["b1"].values, [[10.0, -1.0], [30.0, 40.0]])
     np.testing.assert_array_equal(out["b2"].values, [[-1.0, 20.0], [50.0, 60.0]])
+
+
+def test_keep_good_only_and_erase_bad():
+    arr = np.array([[1, 2], [3, 4]], dtype="int16")
+    good = np.array([[True, False], [False, True]])
+    out = np.empty_like(arr)
+    assert keep_good_np(arr, good, -99, out=out) is out
+    np.testing.assert_array_equal(out, [[1, -99], [-99, 4]])
+
+    out2 = np.empty_like(arr)
+    assert erase_bad_np(arr, ~good, -99, out=out2) is out2
+    np.testing.assert_array_equal(out2, [[1, -99], [-99, 4]])
+
+    da_arr = xr.DataArray(arr.copy(), dims=("y", "x"), attrs={"nodata": -1})
+    where = xr.DataArray(good, dims=("y", "x"))
+
+    np.testing.assert_array_equal(
+        keep_good_only(da_arr, where).values, [[1, -1], [-1, 4]]
+    )
+    np.testing.assert_array_equal(
+        keep_good_only(da_arr.chunk({"y": 1}), where.chunk({"y": 1})).compute().values,
+        [[1, -1], [-1, 4]],
+    )
+    np.testing.assert_array_equal(
+        erase_bad(da_arr.chunk({"y": 1}), (~where).chunk({"y": 1})).compute().values,
+        [[1, -1], [-1, 4]],
+    )
+
+    ds = xr.Dataset({"a": da_arr.copy(), "b": da_arr.copy()})
+    ds_kept = keep_good_only(ds, where, nodata=-5)
+    np.testing.assert_array_equal(ds_kept["a"].values, [[1, -5], [-5, 4]])
+    np.testing.assert_array_equal(ds_kept["b"].values, [[1, -5], [-5, 4]])
+
+    da_inplace = da_arr.copy()
+    keep_good_only(da_inplace, where, inplace=True)
+    np.testing.assert_array_equal(da_inplace.values, [[1, -1], [-1, 4]])
+
+    da_inplace2 = da_arr.copy()
+    erase_bad(da_inplace2, ~where, inplace=True)
+    np.testing.assert_array_equal(da_inplace2.values, [[1, -1], [-1, 4]])
+
+    with pytest.raises(ValueError, match="inplace"):
+        keep_good_only(da_arr.chunk({"y": 1}), where, inplace=True)
+    with pytest.raises(ValueError, match="inplace"):
+        erase_bad(da_arr.chunk({"y": 1}), ~where, inplace=True)
+
+
+def test_float_conversions():
+    arr = np.array([[0, 10], [20, -999]], dtype="int16")
+    out_buf = np.empty_like(arr, dtype="float32")
+    res_np = to_float_np(arr, nodata=-999, scale=0.1, offset=1.0, out=out_buf)
+    assert res_np is out_buf
+    np.testing.assert_allclose(res_np, [[1.0, 2.0], [3.0, np.nan]])
+
+    res_no_nodata = to_f32_np(np.array([1, 2], dtype="int16"), scale=2.0, offset=-1.0)
+    assert res_no_nodata.dtype == np.float32
+    np.testing.assert_allclose(res_no_nodata, [1.0, 3.0])
+
+    da_int = xr.DataArray(
+        arr, dims=("y", "x"), attrs={"nodata": -999, "units": "reflectance"}
+    )
+    da_f = to_f32(da_int, scale=0.1, offset=0.0)
+    assert da_f.dtype == np.float32
+    assert "nodata" not in da_f.attrs
+    assert da_f.attrs["units"] == "reflectance"
+    np.testing.assert_allclose(da_f.values, [[0.0, 1.0], [2.0, np.nan]])
+
+    da_f_dask = to_float(da_int.chunk({"y": 1}), scale=0.1, dtype="float64")
+    assert dask.is_dask_collection(da_f_dask)
+    assert da_f_dask.dtype == np.float64
+    np.testing.assert_allclose(da_f_dask.compute().values, [[0.0, 1.0], [2.0, np.nan]])
+
+    ds_f = to_f32(xr.Dataset({"a": da_int, "b": da_int}), scale=0.5)
+    np.testing.assert_allclose(ds_f["a"].values, [[0.0, 5.0], [10.0, np.nan]])
+
+    # Test from_float_np with where= and out=, and Dask from_float
+    f_arr = np.array([[1.0, np.nan], [3.0, 4.0]], dtype="float32")
+    mask = np.array([[True, True], [False, True]])
+    int_out = np.empty_like(f_arr, dtype="int16")
+    from_float_np(
+        f_arr, "int16", nodata=-1, scale=10, offset=0, where=mask, out=int_out
+    )
+    np.testing.assert_array_equal(int_out, [[10, -1], [-1, 40]])
+
+    da_back = from_float(
+        xr.DataArray(da.from_array(f_arr, chunks=(1, 2)), dims=("y", "x")),
+        "float32",
+        nodata=-1,
+        scale=10,
+    )
+    assert da_back.attrs["nodata"] == -1
+    np.testing.assert_allclose(da_back.compute().values, [[10.0, -1.0], [30.0, 40.0]])
+
+
+def test_fusers():
+    # Include a non-dimension coordinate on time to exercise set_xindex in _fuse_with_custom_op
+    coords = {
+        "time": [0, 1, 2],
+        "label": ("time", ["t0", "t1", "t2"]),
+        "y": [0, 1],
+        "x": [0, 1],
+    }
+    arr = xr.DataArray(
+        np.array(
+            [
+                [[0, 2], [0, 0]],
+                [[10, 0], [30, 0]],
+                [[20, 40], [50, 0]],
+            ],
+            dtype="uint8",
+        ),
+        dims=("time", "y", "x"),
+        coords=coords,
+        attrs={"nodata": 0},
+    )
+
+    # choose_first_valid (NumPy, Dask chunk=1 flat path, Dask chunk>1 fallback path)
+    first_np = choose_first_valid(arr)
+    assert first_np.shape == (1, 2, 2)
+    np.testing.assert_array_equal(first_np.values[0], [[10, 2], [30, 0]])
+    assert list(first_np.coords["label"].values) == ["t0"]
+
+    first_dask_flat = choose_first_valid(arr.chunk({"time": 1, "y": 1, "x": 1}))
+    np.testing.assert_array_equal(first_dask_flat.compute().values, first_np.values)
+
+    first_dask_multi = choose_first_valid(arr.chunk({"time": 2, "y": 2, "x": 2}))
+    np.testing.assert_array_equal(first_dask_multi.compute().values, first_np.values)
+
+    # Single time slice path
+    single = arr.isel(time=slice(0, 1))
+    np.testing.assert_array_equal(_nodata_fuser(single).values, single.values)
+
+    # _nodata_fuser on Dataset
+    ds = xr.Dataset({"a": arr, "b": arr})
+    fused_ds = _nodata_fuser(ds)
+    np.testing.assert_array_equal(fused_ds["a"].values, first_np.values)
+
+    # Bitwise and min/max fusers
+    bits = xr.DataArray(
+        np.array([[[1, 3]], [[2, 1]]], dtype="uint8"), dims=("time", "y", "x")
+    )
+    np.testing.assert_array_equal(_or_fuser(bits).values[0], [[3, 3]])
+    np.testing.assert_array_equal(_and_fuser(bits).values[0], [[0, 1]])
+    np.testing.assert_array_equal(_min_fuser(bits).values[0], [[1, 1]])
+    np.testing.assert_array_equal(_max_fuser(bits).values[0], [[2, 3]])
+    np.testing.assert_array_equal(
+        _max_fuser(xr.Dataset({"b": bits.chunk({"time": 1})}))["b"].compute().values[0],
+        [[2, 3]],
+    )

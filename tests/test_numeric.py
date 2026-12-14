@@ -9,8 +9,10 @@ from odc.algo._numeric import (
     half_up,
     np_slice_to_idx,
     roi_shrink2,
+    roundup2,
     roundup16,
     shape_shrink2,
+    work_dtype,
 )
 
 
@@ -60,3 +62,17 @@ def test_shape_shrink2(shape, axis, expect):
 )
 def test_roi_shrink2(roi, axis, expect):
     assert roi_shrink2(roi, axis=axis) == expect
+
+
+def test_roundup2_and_work_dtype():
+    assert roundup2(1) == 2
+    assert roundup2(2) == 2
+    assert roundup2(3) == 4
+
+    assert work_dtype(np.dtype("uint8")) == np.dtype("uint32")
+    assert work_dtype(np.dtype("uint16")) == np.dtype("uint32")
+    assert work_dtype(np.dtype("uint32")) == np.dtype("uint64")
+    assert work_dtype(np.dtype("int8")) == np.dtype("int32")
+    assert work_dtype(np.dtype("int16")) == np.dtype("int32")
+    assert work_dtype(np.dtype("int32")) == np.dtype("int64")
+    assert work_dtype(np.dtype("float32")) == np.dtype("float32")

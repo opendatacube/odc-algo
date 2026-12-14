@@ -7,7 +7,7 @@
 ## Features
 
 - **Cloud & pixel masking:** `enum_to_bool`, `fmask_to_bool`, `mask_cleanup`, binary morphology (`binary_erosion`, `binary_dilation`, `binary_opening`, `binary_closing`), `keep_good_only`, `erase_bad`, `gap_fill`, `choose_first_valid`, and float/int scaling (`to_float`, `to_f32`, `from_float`).
-- **Geometric median & MADs** *(optional `[geomad]` extra)*: `xr_geomedian`, `int_geomedian`, `geomedian_with_mads`, and `xr_weighted_geomedian`.
+- **Geometric median & MADs** *(optional `[geomad]` or `[rust]` extra)*: `xr_geomedian`, `int_geomedian`, `geomedian_with_mads`, `xr_weighted_geomedian`, plus Rust-backed `rust_geomedian_with_mads` and `rust_geomedian` (via `datacube-compute`).
 - **Fast quantiles / percentiles:** `xr_quantile`.
 - **Fast band math with `numexpr`:** `apply_numexpr`, `expr_eval`, `safe_div`.
 - **Dask & memory-sink helpers:** `reshape_yxbt`, `yxbt_sink`, `yxt_sink`, `da_mem_sink`, `chunked_persist`, `wait_for_future`, `dask_compute_stream`, `pool_broadcast`.
@@ -21,7 +21,11 @@ pip install odc-algo
 
 Optional extras:
 
-- `geomad` (required for geometric median functions; note `geomad` publishes Linux and Windows wheels, so other platforms require build tooling):
+- `rust` (Rust-backed geometric median via `datacube-compute`, shipping pre-built wheels for macOS, Linux, and Windows on Python 3.11+):
+  ```bash
+  pip install "odc-algo[rust]"
+  ```
+- `geomad` (required for `xr_geomedian`, `int_geomedian`, `geomedian_with_mads`, and `xr_weighted_geomedian`; note `geomad` publishes Linux and Windows wheels, so other platforms require build tooling):
   ```bash
   pip install "odc-algo[geomad]"
   ```
@@ -29,7 +33,7 @@ Optional extras:
   ```bash
   pip install "odc-algo[s3]"
   ```
-- `all` (installs both `geomad` and `s3`):
+- `all` (installs `geomad`, `rust`, and `s3`):
   ```bash
   pip install "odc-algo[all]"
   ```
@@ -57,8 +61,16 @@ ds_f32 = to_f32(ds_clean, scale=0.0001)
 
 ```python
 import numpy as np
-from odc.algo import geomedian_with_mads, xr_geomedian, xr_quantile
+from odc.algo import (
+    geomedian_with_mads,
+    rust_geomedian_with_mads,
+    xr_geomedian,
+    xr_quantile,
+)
 from odc.algo._geomedian import xr_weighted_geomedian
+
+# Rust-backed geomedian + MADs + observation count (requires `odc-algo[rust]`)
+gm_rust = rust_geomedian_with_mads(ds_f32)
 
 # Standard geomedian (requires `odc-algo[geomad]`)
 gm = xr_geomedian(ds_f32)
@@ -120,9 +132,10 @@ uv run ruff check .
 uv run pytest
 ```
 
-To also run the `geomad` tests (on platforms with `geomad` wheels or build tooling):
+To also run the Rust (`datacube-compute`) or `geomad` tests:
 
 ```bash
+uv run --extra rust pytest
 uv run --extra geomad pytest
 ```
 

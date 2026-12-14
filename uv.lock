@@ -337,6 +337,35 @@ wheels = [
 ]
 
 [[package]]
+name = "datacube-compute"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "xarray" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3d/c7/8e640d4126b5559c8137ca4abdb3a2adc59b326ccc5864b8f86e046c0a31/datacube_compute-0.2.0.tar.gz", hash = "sha256:ce555edfb1473074ef771658bb3b5fb10c599b17140db2b26eba8e45996163b1", size = 3845935, upload-time = "2026-12-14T01:39:49.239Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e0/d8/4a6f992a2c9eac98dcede87ecb8582d017c0c47c1a5abe65fcf3bf52e147/datacube_compute-0.2.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:c1186b5cd3c8d43eefcae598df81510591115e3ee4dc043832f8704bafe0542e", size = 357661, upload-time = "2026-12-14T01:39:29.971Z" },
+    { url = "https://files.pythonhosted.org/packages/96/42/a648f3d684de3300044cf549c18ef1409efa0f58c4add1fd0f0dd10b21f7/datacube_compute-0.2.0-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:014f2cced351a9a21529c1d814ddeb600477f801eac251fa07de4c06ab4f62a3", size = 393896, upload-time = "2026-12-14T01:39:31.255Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/9c/20adbbaba27ded188cd22726e8c2be7b7f945ced7a16848aa914227de9c9/datacube_compute-0.2.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e03d0ff39b6b86ccb235276af71fd6db896a4113dbe1595b73b630b5218682fa", size = 402259, upload-time = "2026-12-14T01:39:32.451Z" },
+    { url = "https://files.pythonhosted.org/packages/38/d4/958c57799a87ce0d18ea2219921d0ed4800bc2643769b6fa7c36da669e1d/datacube_compute-0.2.0-cp311-cp311-win_amd64.whl", hash = "sha256:34394264cf92c8c3c37b0c400f1700e763556f4d18073237faf265ed0df8e202", size = 278818, upload-time = "2026-12-14T01:39:33.605Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/e0/411870ab39044070925b1ef268c7c99b621bb148ff136f94192ef6df864f/datacube_compute-0.2.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:9c4c81cfbcf791b5d5c73319d0d12fd6cc530c7efd786d5177a4c5d07a2c0a50", size = 356843, upload-time = "2026-12-14T01:39:34.704Z" },
+    { url = "https://files.pythonhosted.org/packages/06/cd/b9e9a59131ec7f013c4d136a284eaf1240e4a9d5894281287718b045b6c1/datacube_compute-0.2.0-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:eee5c2ad540d045afb6e5ada4faa20cc656705d8f76c28b41dec15593a249af6", size = 394717, upload-time = "2026-12-14T01:39:35.865Z" },
+    { url = "https://files.pythonhosted.org/packages/eb/f1/06cf46e4b9c8333ba6c734cc165feeadf18aa670e4f04fbe97a3fe043733/datacube_compute-0.2.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7ad533d57561bbe1b3ff42999c01e545ab2c96889dec8afff90ddd7f312bba20", size = 403238, upload-time = "2026-12-14T01:39:37.103Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/f9/297260a340d57e7e73f5f369f4e69ced375b036a6f48d47ad69710065863/datacube_compute-0.2.0-cp312-cp312-win_amd64.whl", hash = "sha256:bd93cbeec2b2f0c4589b53066915c6bd3f12d59415199be0ee65a83f17171b17", size = 276251, upload-time = "2026-12-14T01:39:38.318Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/b0/dd4c9baf0a52b5bc98732143b8741486dd6e95f47625965485cb14c53817/datacube_compute-0.2.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:126962c20d36723d1f1549317403c15d363ddee577b8ca4fd76a0a8a310470dc", size = 357066, upload-time = "2026-12-14T01:39:39.606Z" },
+    { url = "https://files.pythonhosted.org/packages/92/a8/a89190ffd83fd95875ff7f1baa5a1cfd7aef42ca0f69bc4d4aa205f94d16/datacube_compute-0.2.0-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:580c5b44cfbf58605f2ffa656b1d4165375f3a65da750869031dfa71f1ccba16", size = 394988, upload-time = "2026-12-14T01:39:40.706Z" },
+    { url = "https://files.pythonhosted.org/packages/1d/f5/c266fc461b51357a41b45e8de8140c7cc3686a19e7e566c335565d4589fe/datacube_compute-0.2.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:4972d21ccf9d2477f645dd6fe40cd2f3e286ea63ebc72b20332bd8d9d1f9f5f9", size = 403569, upload-time = "2026-12-14T01:39:41.758Z" },
+    { url = "https://files.pythonhosted.org/packages/e2/b1/aebccfd053d8b1092591cfe6e75244b8fc44e45debd9218380ef57b5eedb/datacube_compute-0.2.0-cp313-cp313-win_amd64.whl", hash = "sha256:f9af39256a324689456618e7163c1efd6aae92aad2fdc5fb2871e33101fdadc3", size = 276477, upload-time = "2026-12-14T01:39:43.209Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/53/8d90919d47520064e9297cbd00adadfcefed0b05004c5ba9c3a3ac28f821/datacube_compute-0.2.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:edae15bf0aeedcfe5ce378c37b303456cfde578b14204026a3a82964068d2d36", size = 357149, upload-time = "2026-12-14T01:39:44.443Z" },
+    { url = "https://files.pythonhosted.org/packages/a2/6c/c15ea46031227c662a0e0e30d5d8616fac801b1a623a83067d86a1302ec1/datacube_compute-0.2.0-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:7c9143a460173a618473f7b313067f698fdcbb5778febc7dda7aa6e4402dbd47", size = 394762, upload-time = "2026-12-14T01:39:45.523Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/75/873ef81511b5cd10199b80d0dee05f0b0f5cbc1eb890567ece0271da111f/datacube_compute-0.2.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2408e63f16e8b3d365829e6778d5cdebbdd76aff59e166d2cb8ecb00d1ae4aeb", size = 403887, upload-time = "2026-12-14T01:39:46.803Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/69/4fe18d358b873dc1f7028728e31d9523ad6988392cd1010efe8aae20517a/datacube_compute-0.2.0-cp314-cp314-win_amd64.whl", hash = "sha256:88c7ce5128353d33b4149f7e51ef5e2b58387be4b27aca696b4eb934ade96a9a", size = 276276, upload-time = "2026-12-14T01:39:47.904Z" },
+]
+
+[[package]]
 name = "distributed"
 version = "2026.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1070,11 +1099,15 @@ dependencies = [
 [package.optional-dependencies]
 all = [
     { name = "boto3" },
+    { name = "datacube-compute" },
     { name = "geomad" },
     { name = "odc-cloud" },
 ]
 geomad = [
     { name = "geomad" },
+]
+rust = [
+    { name = "datacube-compute" },
 ]
 s3 = [
     { name = "boto3" },
@@ -1097,11 +1130,12 @@ requires-dist = [
     { name = "affine" },
     { name = "boto3", marker = "extra == 's3'" },
     { name = "dask", specifier = ">=2025.10.0" },
+    { name = "datacube-compute", marker = "extra == 'rust'", specifier = ">=0.2.0" },
     { name = "distributed", specifier = ">=2025.10.0" },
     { name = "geomad", marker = "extra == 'geomad'" },
     { name = "numexpr" },
     { name = "numpy" },
-    { name = "odc-algo", extras = ["geomad", "s3"], marker = "extra == 'all'" },
+    { name = "odc-algo", extras = ["geomad", "rust", "s3"], marker = "extra == 'all'" },
     { name = "odc-cloud", marker = "extra == 's3'" },
     { name = "odc-geo", specifier = ">=0.4.10" },
     { name = "rasterio", specifier = ">=1.3.2" },
@@ -1109,7 +1143,7 @@ requires-dist = [
     { name = "toolz" },
     { name = "xarray" },
 ]
-provides-extras = ["geomad", "s3", "all"]
+provides-extras = ["geomad", "rust", "s3", "all"]
 
 [package.metadata.requires-dev]
 dev = [

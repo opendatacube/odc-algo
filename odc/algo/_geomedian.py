@@ -297,7 +297,11 @@ def _gm_mads_compute_f32(
     geomad = _import_geomad()
 
     is_float = yxbt.dtype.kind == "f"
-    need_scale = (abs(scale - 1) >= 1e-10) & (abs(offset) >= 1e-10)
+    has_scale = (abs(scale - 1) >= 1e-10) or (abs(offset) >= 1e-10)
+    # geomad treats NaN as missing, so only non-NaN nodata sentinels need
+    # converting to NaN on input and restoring on output.
+    has_nodata = nodata is not None and not np.isnan(nodata)
+    need_transform = has_scale or has_nodata
 
     eps = kw.pop("eps")
     if eps is None:
@@ -308,8 +312,13 @@ def _gm_mads_compute_f32(
     # but it's thread safe for numexpr
     # warnings: Do NOT allocate memory for to_float_np in multithreading,
     # as it will introduce race-condition
-    if need_scale:
-        tmp_input = to_float_np(yxbt, scale=scale, offset=offset, nodata=nodata)
+    if need_transform:
+        tmp_input = to_float_np(
+            yxbt,
+            scale=scale,
+            offset=offset,
+            nodata=nodata if has_nodata else None,
+        )
     elif not is_float:
         tmp_input = yxbt.astype("float32")
     else:
@@ -337,9 +346,13 @@ def _gm_mads_compute_f32(
     # compute wrt scale and offset
     # warnings: Do NOT allocate memory for from_float_np in multithreading
     # as it will introduce race-condition
-    if need_scale:
+    if need_transform:
         out = from_float_np(
-            gm, gm.dtype, nodata, scale=1 / scale, offset=-offset / scale
+            gm,
+            gm.dtype,
+            nodata if has_nodata else np.nan,
+            scale=1 / scale,
+            offset=-offset / scale,
         )
     else:
         out = gm

@@ -16,7 +16,16 @@ from ._dask import randomize, reshape_yxbt
 from ._masking import from_float_np, to_float_np
 from ._memsink import yxbt_sink
 
-# pylint: disable=import-outside-toplevel
+
+def _import_geomad():
+    try:
+        import geomad
+    except ImportError as exc:
+        raise ImportError(
+            "geomad is required for geomedian functions. "
+            "Install it with: pip install 'odc-algo[geomad]'"
+        ) from exc
+    return geomad
 
 
 def reshape_for_geomedian(ds, axis="time"):
@@ -31,7 +40,7 @@ def reshape_for_geomedian(ds, axis="time"):
     if axis not in dims:
         raise ValueError(f"No such axis: {axis}")
 
-    dims = tuple(d for d in dims if d != axis) + ("band", axis)
+    dims = (*(d for d in dims if d != axis), "band", axis)
 
     nodata = {getattr(v, "nodata", None) for v in ds.data_vars.values()}
     if len(nodata) == 1:
@@ -59,7 +68,7 @@ def xr_geomedian(ds, axis="time", where=None, **kw):
        eps        : float       0.0001
        num_threads: int| None   None
     """
-    from geomad import nangeomedian_pcm
+    nangeomedian_pcm = _import_geomad().nangeomedian_pcm
 
     def norm_input(ds, axis):
         if isinstance(ds, xr.DataArray):
@@ -95,16 +104,16 @@ def xr_geomedian(ds, axis="time", where=None, **kw):
 
         if where.shape != xx_data.shape[:2]:
             raise ValueError("Shape for `where` parameter doesn't match")
-        set_nan = ~where  # pylint: disable=invalid-unary-operand-type
+        set_nan = ~where
     else:
         set_nan = None
 
     if is_dask:
         if xx_data.shape[-2:] != xx_data.chunksize[-2:]:
-            xx_data = xx_data.rechunk(xx_data.chunksize[:2] + (-1, -1))
+            xx_data = xx_data.rechunk((*xx_data.chunksize[:2], -1, -1))
 
         data = da.map_blocks(
-            lambda x: nangeomedian_pcm(x, **kw),  # pylint: disable=unnecessary-lambda
+            lambda x: nangeomedian_pcm(x, **kw),
             xx_data,
             name=randomize("geomedian"),
             dtype=xx_data.dtype,
@@ -152,7 +161,7 @@ def int_geomedian_np(*bands, nodata=None, scale=1, offset=0, wk_rows=-1, **kw):
     """On input each band is expected to be same shape and dtype with 3 dimensions: time, y, x
     On output: band, y, x
     """
-    from geomad import nangeomedian_pcm
+    nangeomedian_pcm = _import_geomad().nangeomedian_pcm
 
     nt, ny, nx = bands[0].shape
     dtype = bands[0].dtype
@@ -207,6 +216,7 @@ def int_geomedian(ds, scale=1, offset=0, wk_rows=-1, as_array=False, **kw):
     :param kw: Passed on to geomad (eps=1e-4, num_threads=1, maxiters=10_000, nocheck=True)
 
     """
+    _import_geomad()
     band_names = [dv.name for dv in ds.data_vars.values()]
     xx, *_ = ds.data_vars.values()
     nodata = getattr(xx, "nodata", None)
@@ -284,7 +294,7 @@ def _gm_mads_compute_f32(
     output is however returned in that scaled range.
     """
 
-    import geomad
+    geomad = _import_geomad()
 
     is_float = yxbt.dtype.kind == "f"
     need_scale = (abs(scale - 1) >= 1e-10) & (abs(offset) >= 1e-10)
@@ -399,6 +409,7 @@ def geomedian_with_mads(
     :param work_chunks: Default is ``(100, 100)``, only applicable when input
                         is Dataset.
     """
+    _import_geomad()
     if not dask.is_dask_collection(src):
         raise ValueError("This method only works on Dask inputs")
 
@@ -610,7 +621,7 @@ def xr_weighted_geomedian(
 
     """
 
-    from geomad import nanwgeomedian_pcm
+    nanwgeomedian_pcm = _import_geomad().nanwgeomedian_pcm
 
     # Geomedian implementation requires Dask-backed inputs.
     if not dask.is_dask_collection(src):

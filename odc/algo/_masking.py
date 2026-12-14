@@ -132,7 +132,10 @@ def erase_bad(x, where, inplace=False, nodata=None):
      - x[idx]  if where[idx] == False
     """
     if isinstance(x, xr.Dataset):
-        return x.apply(lambda x: erase_bad(x, where, inplace=inplace), keep_attrs=True)
+        return x.map(
+            lambda da: erase_bad(da, where, inplace=inplace, nodata=nodata),
+            keep_attrs=True,
+        )
 
     assert x.shape == where.shape
     if nodata is None:
@@ -249,7 +252,7 @@ def to_f32(x, scale=1, offset=0):
 
 def from_float(x, dtype, nodata, scale=1, offset=0):
     if isinstance(x, xr.Dataset):
-        return x.apply(from_float, keep_attrs=True, args=(dtype, nodata, scale, offset))
+        return x.map(from_float, keep_attrs=True, args=(dtype, nodata, scale, offset))
 
     attrs = x.attrs.copy()
     attrs["nodata"] = nodata
@@ -408,7 +411,6 @@ def mask_cleanup_np(
     :param mask: Binary image to process
     :param mask_filters: Iterable tuples of morphological operations to apply on mask
     """
-    # pylint: disable=import-outside-toplevel
     from . import _vendored_isotropic as morphology
 
     assert mask.dtype == "bool"
@@ -469,7 +471,6 @@ def spatial_apply(
     squeeze: bool = False,
     **kwargs,
 ) -> xr.DataArray:
-    # pylint: disable=import-outside-toplevel,unused-import
     import odc.geo.xr  # noqa: F401
 
     spatial_dims = data_array.odc.spatial_dims or ()

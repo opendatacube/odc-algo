@@ -31,21 +31,21 @@ def slow_compute(delay, value=None, fail=False):
 
 
 def test_wait_for_future():
-    client = Client(
+    with Client(
         processes=False, n_workers=1, threads_per_worker=1, dashboard_address=None
-    )
-    fut = client.compute(slow_compute(1))
-    rr = list(wait_for_future(fut, 0.1))
-    assert fut.done()
-    assert len(rr) > 1
+    ) as client:
+        fut = client.compute(slow_compute(1))
+        rr = list(wait_for_future(fut, 0.1))
+        assert fut.done()
+        assert len(rr) > 1
 
-    # Check that exception doesn't leak out
-    fut = client.compute(slow_compute(1, fail=True))
-    rr = list(wait_for_future(fut, 0.1))
-    assert fut.done()
-    assert fut.status == "error"
-    assert len(rr) > 1
-    print(fut)
+        # Check that exception doesn't leak out
+        fut = client.compute(slow_compute(1, fail=True))
+        rr = list(wait_for_future(fut, 0.1))
+        assert fut.done()
+        assert fut.status == "error"
+        assert len(rr) > 1
+        print(fut)
 
 
 def test_1():

@@ -34,7 +34,7 @@ def guess_rgb_names(bands: list[str]) -> tuple[str, str, str]:
             raise ValueError(f'Found too many candidates for color "{c}"')
 
         out.append(candidates[0])
-    r, g, b = out  # pylint:disable=unbalanced-tuple-unpacking
+    r, g, b = out
     return r, g, b
 
 
@@ -106,7 +106,7 @@ def to_rgba(
 
     red_band = ds[bands[0]]
     nodata = getattr(red_band, "nodata", None)
-    dims = red_band.dims + ("band",)
+    dims = (*red_band.dims, "band")
     geobox = red_band.geobox
     crs = str(geobox.crs) if geobox is not None else None
 
@@ -152,7 +152,7 @@ def colorize(x: xr.DataArray, cmap: np.ndarray, attrs=None) -> xr.DataArray:
     if attrs is None:
         attrs = x.attrs
 
-    dims = x.dims + ("band",)
+    dims = (*x.dims, "band")
     coords = dict(x.coords.items())
     coords["band"] = ["r", "g", "b", "a"]
 
@@ -162,7 +162,7 @@ def colorize(x: xr.DataArray, cmap: np.ndarray, attrs=None) -> xr.DataArray:
             x.data,
             dtype=cmap.dtype,
             new_axis=[x.data.ndim],
-            chunks=x.chunks + (cmap.shape[1],),
+            chunks=(*x.chunks, cmap.shape[1]),
             name=randomize("colorize"),
         )
     else:

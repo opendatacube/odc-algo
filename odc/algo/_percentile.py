@@ -58,7 +58,6 @@ def xr_quantile_bands(
 
     :param nodata: The `nodata` value
     """
-    # pylint: disable=undefined-loop-variable
 
     data_vars = {}
     for band, xx in src.data_vars.items():
@@ -109,7 +108,7 @@ def xr_quantile(
     data_vars = {}
     for band, xx in src.data_vars.items():
         xx_data = xx.data
-        out_dims = ("quantile",) + xx.dims[1:]
+        out_dims = ("quantile", *xx.dims[1:])
 
         if dask.is_dask_collection(xx_data):
             if len(xx.chunks[0]) > 1:

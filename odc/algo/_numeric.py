@@ -83,7 +83,7 @@ def shape_shrink2(shape: tuple[int, ...], axis: int = 0) -> tuple[int, ...]:
     :param axis: Index of the Y axis, assumed to be 0 if not supplied. For example for (B, Y, X) supply axis=1.
     """
     n1, n2 = map(half_up, shape[axis : axis + 2])
-    return shape[:axis] + (n1, n2) + shape[axis + 2 :]
+    return (*shape[:axis], n1, n2, *shape[axis + 2 :])
 
 
 def work_dtype(dtype: np.dtype) -> np.dtype:

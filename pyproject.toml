@@ -16,7 +16,7 @@ dependencies = [
     "numexpr",
     "numpy",
     "rasterio>=1.3.2",
-    "odc-geo",
+    "odc-geo>=0.4.10",
     "scipy",
     "toolz",
     "xarray",

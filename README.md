@@ -10,7 +10,7 @@
 - Geometric Median
 - Percentiles
 - Dask Aware Raster Reprojection
-- Efficiently generating and saving Cloud Optimized GeoTIFFs to S3
+- Efficiently generating and saving Cloud Optimized GeoTIFFs (deprecated; prefer `odc.geo.cog`)
 - Reshaping Dask Arrays for Efficient Computation
 - Converting between Floats with NaNs and Ints with nodata values
 
@@ -31,7 +31,7 @@ Optional extras:
   ```bash
   pip install "odc-algo[geomad]"
   ```
-- `s3` (required for writing COGs directly to S3 via `save_cog` / `COGSink.dump_to_s3`):
+- `s3` (required for writing COGs directly to S3 via deprecated `save_cog` / `COGSink.dump_to_s3`; new code should use `odc.geo.cog`):
   ```bash
   pip install "odc-algo[s3]"
   ```

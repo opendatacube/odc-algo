@@ -19,23 +19,18 @@ import xarray as xr
 from affine import Affine
 from dask.base import tokenize
 from dask.delayed import Delayed
+from odc.geo.cog._shared import adjust_blocksize as _adjust_blocksize
 from rasterio import MemoryFile
 from rasterio.shutil import copy as rio_copy
 from rasterio.windows import Window
 
-from ._numeric import half_up, np_slice_to_idx, roi_shrink2, roundup16
+from ._numeric import half_up, np_slice_to_idx, roi_shrink2
 from ._warp import _shrink2
 
 if TYPE_CHECKING:
     from ._types import NodataType, NumpyIndex
 
 _UNSET = ":unset:-427d8b3f1944"
-
-
-def _adjust_blocksize(block: int, dim: int) -> int:
-    if block > dim:
-        return roundup16(dim)
-    return roundup16(block)
 
 
 @dataclass
@@ -382,13 +377,13 @@ class COGSink:
     def dump_to_s3(self, url, creds=None, **kw):
         import boto3
         from boto3.s3.transfer import TransferConfig
-        from odc.aws import s3_url_parse
+        from odc.geo.cog._s3 import s3_parse_url
 
         assert self._mem is not None
 
         GB = 1 << 30
         transfer_config = TransferConfig(multipart_threshold=5 * GB)
-        bucket, key = s3_url_parse(url)
+        bucket, key = s3_parse_url(url)
         creds_opts = (
             {}
             if creds is None
@@ -481,6 +476,12 @@ def save_cog(
                   local credentials are absent then it will print a warning and
                   will attempt to credentialize on the worker instead.
     """
+    warnings.warn(
+        "odc.algo.save_cog is deprecated; use odc.geo.cog.save_cog_with_dask or "
+        "odc.geo.cog.write_cog (or DataArray.odc.write_cog) instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     assert dask.is_dask_collection(xx)
     tk = tokenize(
         xx,

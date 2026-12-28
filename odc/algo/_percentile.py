@@ -83,7 +83,7 @@ def xr_quantile_bands(
 
         tk = tokenize(xx_data, quantiles, nodata, min_valid)
         for quantile in quantiles:
-            name = f"{band}_pc_{int(100 * quantile)}"
+            name = f"{band}_pc_{100 * quantile:g}"
             if dask.is_dask_collection(xx_data):
                 yy = da.map_blocks(
                     partial(
@@ -95,7 +95,7 @@ def xr_quantile_bands(
                     xx_data,
                     drop_axis=0,
                     meta=np.array([], dtype=xx.dtype),
-                    name=f"{name}-{tk}",
+                    name=f"{name}-{tokenize(tk, quantile)}",
                 )
             else:
                 yy = np_percentile(
@@ -144,7 +144,7 @@ def xr_quantile(
         tk = tokenize(xx_data, quantiles, nodata, min_valid)
         data = []
         for quantile in quantiles:
-            name = f"{band}_pc_{int(100 * quantile)}"
+            name = f"{band}_pc_{100 * quantile:g}"
             if dask.is_dask_collection(xx_data):
                 yy = da.map_blocks(
                     partial(
@@ -156,7 +156,7 @@ def xr_quantile(
                     xx_data,
                     drop_axis=0,
                     meta=np.array([], dtype=xx.dtype),
-                    name=f"{name}-{tk}",
+                    name=f"{name}-{tokenize(tk, quantile)}",
                 )
             else:
                 yy = np_percentile(

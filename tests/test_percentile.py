@@ -244,3 +244,30 @@ def test_xr_quantile_min_valid(use_dask):
 
     for band in output.keys():
         np.testing.assert_equal(output[band], true_results[band])
+
+
+@pytest.mark.parametrize(
+    "quantiles, names",
+    [
+        ([0.02, 0.025], ["band_1_pc_2", "band_1_pc_2.5"]),
+        ([0.28, 0.29], ["band_1_pc_28", "band_1_pc_29"]),
+    ],
+)
+@pytest.mark.parametrize("use_dask", [False, True])
+def test_xr_quantile_close_quantiles(quantiles, names, use_dask):
+    """Close quantiles must not overwrite each other."""
+    band_1 = np.arange(1000, dtype="float32").reshape(1000, 1, 1)
+    expected = [np_percentile(band_1, q, np.nan) for q in quantiles]
+
+    if use_dask:
+        band_1 = da.from_array(band_1, chunks=(500, 1, 1))
+
+    dataset = xr.Dataset(data_vars={"band_1": (("t", "y", "x"), band_1)})
+
+    output = xr_quantile(dataset, quantiles, np.nan).compute()
+    np.testing.assert_equal(output["band_1"].values, np.stack(expected))
+
+    output = xr_quantile_bands(dataset, quantiles, np.nan).compute()
+    assert list(output) == names
+    for name, value in zip(names, expected, strict=True):
+        np.testing.assert_equal(output[name].values, value)

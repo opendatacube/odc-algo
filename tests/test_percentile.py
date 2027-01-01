@@ -1,6 +1,6 @@
 # This file is part of the Open Data Cube, see https://opendatacube.org for more information
 #
-# Copyright (c) 2015-2026 ODC Contributors
+# Copyright (c) 2015-2027 ODC Contributors
 # SPDX-License-Identifier: Apache-2.0
 import dask.array as da
 import numpy as np
@@ -244,3 +244,35 @@ def test_xr_quantile_min_valid(use_dask):
 
     for band in output.keys():
         np.testing.assert_equal(output[band], true_results[band])
+
+
+@pytest.mark.parametrize(
+    "quantiles, names",
+    [
+        ([0.02, 0.025], ["band_1_pc_2", "band_1_pc_2.5"]),
+        ([0.28, 0.29], ["band_1_pc_28", "band_1_pc_29"]),
+        ([0.4999999, 0.5000001], ["band_1_pc_49.99999", "band_1_pc_50.00001"]),
+        ([0.5000001, 0.4999999], ["band_1_pc_50.00001", "band_1_pc_49.99999"]),
+        ([0.3, 0.1 + 0.2], ["band_1_pc_30", "band_1_pc_30.000000000000004"]),
+        # Float noise stays out of the name when nothing collides
+        ([0.07, 0.1 + 0.2, 0.5], ["band_1_pc_7", "band_1_pc_30", "band_1_pc_50"]),
+    ],
+)
+@pytest.mark.parametrize("use_dask", [False, True])
+def test_xr_quantile_close_quantiles(quantiles, names, use_dask):
+    """Close quantiles must not overwrite each other."""
+    band_1 = np.arange(1000, dtype="float32").reshape(1000, 1, 1)
+    expected = [np_percentile(band_1, q, np.nan) for q in quantiles]
+
+    if use_dask:
+        band_1 = da.from_array(band_1, chunks=(500, 1, 1))
+
+    dataset = xr.Dataset(data_vars={"band_1": (("t", "y", "x"), band_1)})
+
+    output = xr_quantile(dataset, quantiles, np.nan).compute()
+    np.testing.assert_equal(output["band_1"].values, np.stack(expected))
+
+    output = xr_quantile_bands(dataset, quantiles, np.nan).compute()
+    assert list(output) == names
+    for name, value in zip(names, expected, strict=True):
+        np.testing.assert_equal(output[name].values, value)

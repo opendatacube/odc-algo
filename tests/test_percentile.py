@@ -1,6 +1,6 @@
 # This file is part of the Open Data Cube, see https://opendatacube.org for more information
 #
-# Copyright (c) 2015-2026 ODC Contributors
+# Copyright (c) 2015-2027 ODC Contributors
 # SPDX-License-Identifier: Apache-2.0
 import dask.array as da
 import numpy as np
@@ -251,6 +251,11 @@ def test_xr_quantile_min_valid(use_dask):
     [
         ([0.02, 0.025], ["band_1_pc_2", "band_1_pc_2.5"]),
         ([0.28, 0.29], ["band_1_pc_28", "band_1_pc_29"]),
+        ([0.4999999, 0.5000001], ["band_1_pc_49.99999", "band_1_pc_50.00001"]),
+        ([0.5000001, 0.4999999], ["band_1_pc_50.00001", "band_1_pc_49.99999"]),
+        ([0.3, 0.1 + 0.2], ["band_1_pc_30", "band_1_pc_30.000000000000004"]),
+        # Float noise stays out of the name when nothing collides
+        ([0.07, 0.1 + 0.2, 0.5], ["band_1_pc_7", "band_1_pc_30", "band_1_pc_50"]),
     ],
 )
 @pytest.mark.parametrize("use_dask", [False, True])

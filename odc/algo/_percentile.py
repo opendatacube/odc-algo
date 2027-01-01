@@ -1,8 +1,10 @@
 # This file is part of the Open Data Cube, see https://opendatacube.org for more information
 #
-# Copyright (c) 2015-2026 ODC Contributors
+# Copyright (c) 2015-2027 ODC Contributors
 # SPDX-License-Identifier: Apache-2.0
+from collections import Counter
 from collections.abc import Sequence
+from decimal import Decimal
 from functools import partial
 
 import dask
@@ -48,6 +50,23 @@ def np_percentile(xx, percentile, nodata, min_valid: int = 3):
     return keep_good_np(xx, (valid_counts >= min_valid), nodata)
 
 
+def _percentile_labels(quantiles: Sequence) -> dict:
+    """Map each quantile to its percentile as text, distinct for distinct quantiles.
+
+    Six significant digits are used, which hides float noise such as
+    `100 * 0.29 == 28.999999999999996`. Quantiles that would share a label get
+    their exact decimal value instead.
+    """
+    labels = {quantile: f"{100 * quantile:g}" for quantile in quantiles}
+    counts = Counter(labels.values())
+    return {
+        quantile: label
+        if counts[label] == 1
+        else f"{(100 * Decimal(str(float(quantile)))).normalize():f}"
+        for quantile, label in labels.items()
+    }
+
+
 def xr_quantile_bands(
     src: xr.Dataset,
     quantiles: Sequence,
@@ -73,6 +92,7 @@ def xr_quantile_bands(
         historical, previously-hardcoded behaviour.
     """
 
+    labels = _percentile_labels(quantiles)
     data_vars = {}
     for band, xx in src.data_vars.items():
         xx_data = xx.data
@@ -83,7 +103,7 @@ def xr_quantile_bands(
 
         tk = tokenize(xx_data, quantiles, nodata, min_valid)
         for quantile in quantiles:
-            name = f"{band}_pc_{100 * quantile:g}"
+            name = f"{band}_pc_{labels[quantile]}"
             if dask.is_dask_collection(xx_data):
                 yy = da.map_blocks(
                     partial(
